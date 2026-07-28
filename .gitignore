@@ -1,0 +1,24 @@
+# Build output
+/build/
+/out/
+/.vs/
+
+# IDE and compiler files
+*.user
+*.suo
+*.VC.db
+*.VC.VC.opendb
+*.obj
+*.pdb
+*.ilk
+*.exe
+
+# Local application data and reports
+*.hvs
+*.report.html
+
+# Operating system files
+Thumbs.db
+Desktop.ini
+.DS_Store
+
