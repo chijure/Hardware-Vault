@@ -41,7 +41,9 @@ constexpr Table spanish = {
     L"Alta — Windows proporcionó un identificador único", L"Media — se comparan fabricante y modelo",
     L"Baja — Windows no proporcionó suficientes identificadores",
     L"Identidad del equipo", L"Procesador", L"Memoria RAM", L"Almacenamiento", L"Placa base", L"BIOS",
-    L"Batería", L"Gráficos"
+    L"Batería", L"Gráficos",
+    L"Acciones rápidas", L"Resultado del análisis",
+    L"Tus revisiones permanecen guardadas localmente en este equipo.", L"Listo para proteger tu equipo"
 };
 
 constexpr Table english = {
@@ -73,7 +75,9 @@ constexpr Table english = {
     L"New component detected",
     L"High — Windows provided a unique identifier", L"Medium — manufacturer and model are compared",
     L"Low — Windows did not provide enough identifiers",
-    L"Computer identity", L"Processor", L"Memory", L"Storage", L"Motherboard", L"BIOS", L"Battery", L"Graphics"
+    L"Computer identity", L"Processor", L"Memory", L"Storage", L"Motherboard", L"BIOS", L"Battery", L"Graphics",
+    L"Quick actions", L"Scan result", L"Your reviews remain stored locally on this computer.",
+    L"Ready to protect your computer"
 };
 
 }  // namespace

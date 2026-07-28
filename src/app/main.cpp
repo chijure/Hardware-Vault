@@ -2,6 +2,7 @@
 #include "i18n/i18n.h"
 #include "platform/windows_inventory.h"
 #include "storage/repository.h"
+#include "version.h"
 
 #include <windows.h>
 #include <commctrl.h>
@@ -26,9 +27,24 @@ HWND g_prepare = nullptr;
 HWND g_review = nullptr;
 HWND g_history = nullptr;
 HWND g_status = nullptr;
+HWND g_quick_actions = nullptr;
+HWND g_report_title = nullptr;
+HWND g_privacy = nullptr;
+HWND g_footer = nullptr;
 HFONT g_title_font = nullptr;
 HFONT g_body_font = nullptr;
+HFONT g_section_font = nullptr;
+HFONT g_small_font = nullptr;
 HBRUSH g_background = nullptr;
+HBRUSH g_card_background = nullptr;
+
+constexpr COLORREF kBackgroundColor = RGB(242, 245, 249);
+constexpr COLORREF kCardColor = RGB(255, 255, 255);
+constexpr COLORREF kHeaderColor = RGB(25, 74, 138);
+constexpr COLORREF kPrimaryColor = RGB(29, 105, 190);
+constexpr COLORREF kPrimaryDarkColor = RGB(20, 77, 142);
+constexpr COLORREF kTextColor = RGB(31, 42, 55);
+constexpr COLORREF kMutedColor = RGB(95, 107, 122);
 
 const wchar_t* tr(hv::i18n::Id id) { return hv::i18n::text(id); }
 
@@ -164,16 +180,59 @@ void layout(HWND window) {
     GetClientRect(window, &client);
     const int width = client.right - client.left;
     const int height = client.bottom - client.top;
-    const int margin = 28;
+    const int margin = 34;
     const int button_gap = 12;
     const int button_width = (width - (margin * 2) - (button_gap * 2)) / 3;
 
-    MoveWindow(g_title, margin, 22, width - margin * 2, 38, TRUE);
-    MoveWindow(g_subtitle, margin, 62, width - margin * 2, 42, TRUE);
-    MoveWindow(g_prepare, margin, 116, button_width, 46, TRUE);
-    MoveWindow(g_review, margin + button_width + button_gap, 116, button_width, 46, TRUE);
-    MoveWindow(g_history, margin + (button_width + button_gap) * 2, 116, button_width, 46, TRUE);
-    MoveWindow(g_status, margin, 180, width - margin * 2, height - 206, TRUE);
+    MoveWindow(g_title, margin, 18, width - margin * 2, 38, TRUE);
+    MoveWindow(g_subtitle, margin, 57, width - margin * 2, 30, TRUE);
+    MoveWindow(g_quick_actions, margin, 122, width - margin * 2, 26, TRUE);
+    MoveWindow(g_prepare, margin, 156, button_width, 48, TRUE);
+    MoveWindow(g_review, margin + button_width + button_gap, 156, button_width, 48, TRUE);
+    MoveWindow(g_history, margin + (button_width + button_gap) * 2, 156, button_width, 48, TRUE);
+    MoveWindow(g_report_title, margin, 224, width - margin * 2, 28, TRUE);
+    MoveWindow(g_status, margin, 258, width - margin * 2, height - 338, TRUE);
+    MoveWindow(g_privacy, margin, height - 64, width - margin * 2 - 180, 24, TRUE);
+    MoveWindow(g_footer, width - margin - 170, height - 64, 170, 24, TRUE);
+}
+
+void draw_action_button(const DRAWITEMSTRUCT& item) {
+    const bool pressed = (item.itemState & ODS_SELECTED) != 0;
+    const bool disabled = (item.itemState & ODS_DISABLED) != 0;
+    const bool primary = item.CtlID == kPrepareButton;
+
+    RECT rect = item.rcItem;
+    COLORREF fill = primary ? (pressed ? kPrimaryDarkColor : kPrimaryColor)
+                            : (pressed ? RGB(226, 234, 244) : kCardColor);
+    COLORREF border = primary ? fill : RGB(185, 199, 216);
+    COLORREF foreground = primary ? RGB(255, 255, 255) : kPrimaryDarkColor;
+    if (disabled) {
+        fill = RGB(226, 230, 235);
+        border = RGB(206, 212, 220);
+        foreground = RGB(130, 140, 152);
+    }
+
+    HBRUSH fill_brush = CreateSolidBrush(fill);
+    HPEN border_pen = CreatePen(PS_SOLID, 1, border);
+    const auto old_brush = SelectObject(item.hDC, fill_brush);
+    const auto old_pen = SelectObject(item.hDC, border_pen);
+    RoundRect(item.hDC, rect.left, rect.top, rect.right, rect.bottom, 10, 10);
+    SelectObject(item.hDC, old_brush);
+    SelectObject(item.hDC, old_pen);
+    DeleteObject(fill_brush);
+    DeleteObject(border_pen);
+
+    wchar_t label[128]{};
+    GetWindowTextW(item.hwndItem, label, 128);
+    SetBkMode(item.hDC, TRANSPARENT);
+    SetTextColor(item.hDC, foreground);
+    SelectObject(item.hDC, g_body_font);
+    if (pressed) OffsetRect(&rect, 0, 1);
+    DrawTextW(item.hDC, label, -1, &rect, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
+    if ((item.itemState & ODS_FOCUS) != 0) {
+        InflateRect(&rect, -5, -5);
+        DrawFocusRect(item.hDC, &rect);
+    }
 }
 
 void refresh_language(HWND window) {
@@ -183,6 +242,11 @@ void refresh_language(HWND window) {
     SetWindowTextW(g_prepare, tr(hv::i18n::Id::prepare_button));
     SetWindowTextW(g_review, tr(hv::i18n::Id::review_button));
     SetWindowTextW(g_history, tr(hv::i18n::Id::history_button));
+    SetWindowTextW(g_quick_actions, tr(hv::i18n::Id::quick_actions));
+    SetWindowTextW(g_report_title, tr(hv::i18n::Id::report_section));
+    SetWindowTextW(g_privacy, tr(hv::i18n::Id::privacy_note));
+    const std::wstring footer = std::wstring(L"Hardware Vault ") + HV_VERSION_STRING;
+    SetWindowTextW(g_footer, footer.c_str());
     set_status(tr(hv::i18n::Id::welcome));
 
     HMENU menu = GetMenu(window);
@@ -210,17 +274,28 @@ LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LPARAM lp
             g_subtitle = CreateWindowW(
                 L"STATIC", L"Comprueba de forma sencilla si los componentes de tu equipo cambiaron.",
                 WS_CHILD | WS_VISIBLE, 0, 0, 0, 0, window, nullptr, nullptr, nullptr);
-            g_prepare = CreateWindowW(L"BUTTON", L"Preparar mi equipo", WS_CHILD | WS_VISIBLE | WS_TABSTOP,
+            g_quick_actions = CreateWindowW(L"STATIC", L"", WS_CHILD | WS_VISIBLE,
+                                             0, 0, 0, 0, window, nullptr, nullptr, nullptr);
+            g_report_title = CreateWindowW(L"STATIC", L"", WS_CHILD | WS_VISIBLE,
+                                            0, 0, 0, 0, window, nullptr, nullptr, nullptr);
+            g_privacy = CreateWindowW(L"STATIC", L"", WS_CHILD | WS_VISIBLE,
+                                      0, 0, 0, 0, window, nullptr, nullptr, nullptr);
+            g_footer = CreateWindowW(L"STATIC", L"", WS_CHILD | WS_VISIBLE | SS_RIGHT,
+                                     0, 0, 0, 0, window, nullptr, nullptr, nullptr);
+            g_prepare = CreateWindowW(L"BUTTON", L"Preparar mi equipo",
+                                      WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_OWNERDRAW,
                                       0, 0, 0, 0, window,
                                       reinterpret_cast<HMENU>(static_cast<INT_PTR>(kPrepareButton)), nullptr, nullptr);
-            g_review = CreateWindowW(L"BUTTON", L"Revisar equipo devuelto", WS_CHILD | WS_VISIBLE | WS_TABSTOP,
+            g_review = CreateWindowW(L"BUTTON", L"Revisar equipo devuelto",
+                                     WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_OWNERDRAW,
                                      0, 0, 0, 0, window,
                                      reinterpret_cast<HMENU>(static_cast<INT_PTR>(kReviewButton)), nullptr, nullptr);
-            g_history = CreateWindowW(L"BUTTON", L"Ver mis revisiones", WS_CHILD | WS_VISIBLE | WS_TABSTOP,
+            g_history = CreateWindowW(L"BUTTON", L"Ver mis revisiones",
+                                      WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_OWNERDRAW,
                                       0, 0, 0, 0, window,
                                       reinterpret_cast<HMENU>(static_cast<INT_PTR>(kHistoryButton)), nullptr, nullptr);
             g_status = CreateWindowExW(
-                WS_EX_CLIENTEDGE, L"EDIT",
+                WS_EX_STATICEDGE, L"EDIT",
                 L"Protege la identidad de tu equipo\r\n\r\n"
                 L"1. Guarda una ficha antes de entregarlo.\r\n"
                 L"2. Vuelve a analizarlo cuando te lo devuelvan.\r\n"
@@ -235,9 +310,21 @@ LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LPARAM lp
             g_body_font = CreateFontW(-17, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET,
                                       OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY,
                                       DEFAULT_PITCH, L"Segoe UI");
+            g_section_font = CreateFontW(-18, 0, 0, 0, FW_SEMIBOLD, FALSE, FALSE, FALSE, DEFAULT_CHARSET,
+                                         OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY,
+                                         DEFAULT_PITCH, L"Segoe UI");
+            g_small_font = CreateFontW(-14, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET,
+                                       OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY,
+                                       DEFAULT_PITCH, L"Segoe UI");
             SendMessageW(g_title, WM_SETFONT, reinterpret_cast<WPARAM>(g_title_font), TRUE);
             for (HWND control : {g_subtitle, g_prepare, g_review, g_history, g_status}) {
                 SendMessageW(control, WM_SETFONT, reinterpret_cast<WPARAM>(g_body_font), TRUE);
+            }
+            for (HWND control : {g_quick_actions, g_report_title}) {
+                SendMessageW(control, WM_SETFONT, reinterpret_cast<WPARAM>(g_section_font), TRUE);
+            }
+            for (HWND control : {g_privacy, g_footer}) {
+                SendMessageW(control, WM_SETFONT, reinterpret_cast<WPARAM>(g_small_font), TRUE);
             }
             HMENU menu = CreateMenu();
             HMENU language_menu = CreatePopupMenu();
@@ -252,6 +339,36 @@ LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LPARAM lp
         case WM_SIZE:
             layout(window);
             return 0;
+        case WM_GETMINMAXINFO: {
+            auto* info = reinterpret_cast<MINMAXINFO*>(lparam);
+            info->ptMinTrackSize.x = 760;
+            info->ptMinTrackSize.y = 600;
+            return 0;
+        }
+        case WM_DRAWITEM:
+            if (wparam == kPrepareButton || wparam == kReviewButton || wparam == kHistoryButton) {
+                draw_action_button(*reinterpret_cast<DRAWITEMSTRUCT*>(lparam));
+                return TRUE;
+            }
+            break;
+        case WM_PAINT: {
+            PAINTSTRUCT paint{};
+            HDC dc = BeginPaint(window, &paint);
+            RECT client{};
+            GetClientRect(window, &client);
+            HBRUSH header = CreateSolidBrush(kHeaderColor);
+            RECT header_rect{0, 0, client.right, 106};
+            FillRect(dc, &header_rect, header);
+            DeleteObject(header);
+            HPEN accent = CreatePen(PS_SOLID, 3, kPrimaryColor);
+            const auto old_pen = SelectObject(dc, accent);
+            MoveToEx(dc, 34, 252, nullptr);
+            LineTo(dc, client.right - 34, 252);
+            SelectObject(dc, old_pen);
+            DeleteObject(accent);
+            EndPaint(window, &paint);
+            return 0;
+        }
         case WM_COMMAND:
             switch (LOWORD(wparam)) {
                 case kPrepareButton: prepare_computer(window); return 0;
@@ -269,13 +386,28 @@ LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LPARAM lp
             break;
         case WM_CTLCOLORSTATIC: {
             auto dc = reinterpret_cast<HDC>(wparam);
-            SetBkColor(dc, RGB(248, 249, 251));
+            const HWND control = reinterpret_cast<HWND>(lparam);
+            if (control == g_title || control == g_subtitle) {
+                SetTextColor(dc, RGB(255, 255, 255));
+                SetBkMode(dc, TRANSPARENT);
+                return reinterpret_cast<LRESULT>(GetStockObject(NULL_BRUSH));
+            }
+            if (control == g_status) {
+                SetTextColor(dc, kTextColor);
+                SetBkColor(dc, kCardColor);
+                return reinterpret_cast<LRESULT>(g_card_background);
+            }
+            SetTextColor(dc, control == g_privacy || control == g_footer ? kMutedColor : kTextColor);
+            SetBkColor(dc, kBackgroundColor);
             return reinterpret_cast<LRESULT>(g_background);
         }
         case WM_DESTROY:
             DeleteObject(g_title_font);
             DeleteObject(g_body_font);
+            DeleteObject(g_section_font);
+            DeleteObject(g_small_font);
             DeleteObject(g_background);
+            DeleteObject(g_card_background);
             PostQuitMessage(0);
             return 0;
     }
@@ -289,7 +421,8 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show_command) {
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     INITCOMMONCONTROLSEX controls{sizeof(controls), ICC_STANDARD_CLASSES};
     InitCommonControlsEx(&controls);
-    g_background = CreateSolidBrush(RGB(248, 249, 251));
+    g_background = CreateSolidBrush(kBackgroundColor);
+    g_card_background = CreateSolidBrush(kCardColor);
 
     WNDCLASSEXW window_class{};
     window_class.cbSize = sizeof(window_class);
@@ -303,7 +436,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show_command) {
 
     const HWND window = CreateWindowExW(
         0, kWindowClass, tr(hv::i18n::Id::app_title),
-        WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT, 900, 650,
+        WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT, 980, 720,
         nullptr, nullptr, instance, nullptr);
     if (window == nullptr) return 1;
 

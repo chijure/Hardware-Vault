@@ -70,6 +70,10 @@ enum class Id {
     type_bios,
     type_battery,
     type_graphics,
+    quick_actions,
+    report_section,
+    privacy_note,
+    ready_status,
     count
 };
 

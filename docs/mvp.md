@@ -1,4 +1,4 @@
-# Alcance del MVP 0.1
+# Alcance del MVP 0.0.10
 
 ## Incluido
 

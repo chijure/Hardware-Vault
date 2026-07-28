@@ -390,7 +390,7 @@ Antes de incorporar una dependencia se revisará que su licencia sea compatible 
 
 ## Estado del proyecto
 
-🛠️ **MVP 0.1 en desarrollo.** El repositorio ya contiene una aplicación Win32 nativa capaz de:
+🛠️ **Versión 0.0.10 del MVP en desarrollo.** El repositorio ya contiene una aplicación Win32 nativa capaz de:
 
 - Crear una revisión inicial antes de entregar el equipo.
 - Detectar CPU, módulos de RAM, almacenamiento, placa base, BIOS, batería y gráficos mediante WMI.

@@ -66,6 +66,7 @@
     <ClInclude Include="..\src\i18n\i18n.h" />
     <ClInclude Include="..\src\platform\windows_inventory.h" />
     <ClInclude Include="..\src\storage\repository.h" />
+    <ClInclude Include="..\src\version.h" />
     <ClInclude Include="..\resources\resource.h" />
   </ItemGroup>
   <ItemGroup>

@@ -21,6 +21,7 @@
     <ClInclude Include="..\src\i18n\i18n.h"><Filter>Idiomas</Filter></ClInclude>
     <ClInclude Include="..\src\platform\windows_inventory.h"><Filter>Windows</Filter></ClInclude>
     <ClInclude Include="..\src\storage\repository.h"><Filter>Persistencia</Filter></ClInclude>
+    <ClInclude Include="..\src\version.h"><Filter>Aplicación</Filter></ClInclude>
     <ClInclude Include="..\resources\resource.h"><Filter>Recursos</Filter></ClInclude>
   </ItemGroup>
   <ItemGroup><ResourceCompile Include="..\resources\hardware-vault.rc"><Filter>Recursos</Filter></ResourceCompile></ItemGroup>

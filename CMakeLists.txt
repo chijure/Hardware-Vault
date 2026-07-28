@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.20)
 
-project(HardwareVault VERSION 0.1.0 LANGUAGES CXX)
+project(HardwareVault VERSION 0.0.10 LANGUAGES CXX)
 
 if(NOT WIN32)
     message(FATAL_ERROR "Hardware Vault MVP currently supports Windows only.")

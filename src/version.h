@@ -1,0 +1,11 @@
+#pragma once
+
+#define HV_VERSION_MAJOR 0
+#define HV_VERSION_MINOR 0
+#define HV_VERSION_PATCH 10
+#define HV_VERSION_BUILD 0
+
+#define HV_VERSION_TUPLE 0,0,10,0
+#define HV_VERSION_STRING L"0.0.10"
+#define HV_VERSION_STRING_NARROW "0.0.10"
+
