@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Pruebas"><UniqueIdentifier>{C74B9FCB-B440-4866-BF46-1192DBE1B770}</UniqueIdentifier></Filter>
+    <Filter Include="Núcleo"><UniqueIdentifier>{4F5C7DAA-F428-4E71-A36B-EEEF889AD18D}</UniqueIdentifier></Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="..\tests\comparison_tests.cpp"><Filter>Pruebas</Filter></ClCompile>
+    <ClCompile Include="..\src\core\comparison.cpp"><Filter>Núcleo</Filter></ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\src\core\comparison.h"><Filter>Núcleo</Filter></ClInclude>
+    <ClInclude Include="..\src\core\snapshot.h"><Filter>Núcleo</Filter></ClInclude>
+  </ItemGroup>
+</Project>

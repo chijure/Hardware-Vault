@@ -404,6 +404,18 @@ Las fotografías, reportes PDF, firmas criptográficas y fuentes de detección a
 - Visual Studio Build Tools con **Desarrollo para el escritorio con C++**.
 - Herramientas opcionales x86 y ARM64 para generar esas versiones.
 
+### Abrir con Visual Studio
+
+1. Abre [`HardwareVault.sln`](HardwareVault.sln) con Visual Studio Community 2026.
+2. En la barra superior selecciona `Debug` o `Release`.
+3. Selecciona la plataforma `Win32`, `x64` o `ARM64`.
+4. Haz clic derecho sobre **HardwareVault** y elige **Establecer como proyecto de inicio**.
+5. Presiona `F5` para depurar o `Ctrl+F5` para ejecutar sin depuración.
+
+La solución también contiene **HardwareVault.Tests**. Puedes establecerlo temporalmente como proyecto de inicio para ejecutar las pruebas del comparador. Los ejecutables generados por Visual Studio se guardan en `build/vs/<plataforma>/<configuración>/`.
+
+Visual Studio también puede abrir directamente la carpeta del repositorio y utilizar `CMakePresets.json`; ambos métodos compilan el mismo código fuente.
+
 ### x64
 
 ```powershell
