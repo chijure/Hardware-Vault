@@ -9,6 +9,7 @@ endif()
 add_executable(hardware-vault WIN32
     src/app/main.cpp
     src/core/comparison.cpp
+    src/i18n/i18n.cpp
     src/platform/windows_inventory.cpp
     src/storage/repository.cpp
     resources/hardware-vault.rc
@@ -39,6 +40,7 @@ if(BUILD_TESTING)
     add_executable(hardware-vault-tests
         tests/comparison_tests.cpp
         src/core/comparison.cpp
+        src/i18n/i18n.cpp
     )
     target_compile_features(hardware-vault-tests PRIVATE cxx_std_20)
     target_compile_definitions(hardware-vault-tests PRIVATE UNICODE _UNICODE NOMINMAX)

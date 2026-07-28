@@ -182,6 +182,12 @@ El inventario puede contener números de serie y otra información sensible del 
 - Cifrar respaldos y datos sincronizados.
 - Permitir eliminar y exportar toda la información del usuario.
 
+## Idiomas
+
+La aplicación incluye español e inglés dentro del mismo ejecutable. Detecta automáticamente el idioma de la interfaz de Windows y permite cambiarlo desde el menú **Idioma / Language**.
+
+Las traducciones se compilan como tablas de cadenas nativas. No se incorporan frameworks, servicios ni archivos de idioma externos, manteniendo una distribución portable y un impacto mínimo sobre el tamaño del ejecutable.
+
 ## Propuesta técnica
 
 ### Plataforma inicial

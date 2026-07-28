@@ -56,12 +56,14 @@
   <ItemGroup>
     <ClCompile Include="..\src\app\main.cpp" />
     <ClCompile Include="..\src\core\comparison.cpp" />
+    <ClCompile Include="..\src\i18n\i18n.cpp" />
     <ClCompile Include="..\src\platform\windows_inventory.cpp" />
     <ClCompile Include="..\src\storage\repository.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\src\core\comparison.h" />
     <ClInclude Include="..\src\core\snapshot.h" />
+    <ClInclude Include="..\src\i18n\i18n.h" />
     <ClInclude Include="..\src\platform\windows_inventory.h" />
     <ClInclude Include="..\src\storage\repository.h" />
     <ClInclude Include="..\resources\resource.h" />

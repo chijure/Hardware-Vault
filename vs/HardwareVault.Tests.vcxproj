@@ -51,10 +51,12 @@
   <ItemGroup>
     <ClCompile Include="..\tests\comparison_tests.cpp" />
     <ClCompile Include="..\src\core\comparison.cpp" />
+    <ClCompile Include="..\src\i18n\i18n.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\src\core\comparison.h" />
     <ClInclude Include="..\src\core\snapshot.h" />
+    <ClInclude Include="..\src\i18n\i18n.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets" />

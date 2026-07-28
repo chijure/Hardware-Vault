@@ -3,6 +3,7 @@
   <ItemGroup>
     <Filter Include="Aplicación"><UniqueIdentifier>{2CB004AB-A811-477C-946F-F6CD3871FBC7}</UniqueIdentifier></Filter>
     <Filter Include="Núcleo"><UniqueIdentifier>{7F6080F7-B2D2-49CA-B26D-F87E17C2C987}</UniqueIdentifier></Filter>
+    <Filter Include="Idiomas"><UniqueIdentifier>{2A3A726B-859D-43E5-9F53-2AF3D462358B}</UniqueIdentifier></Filter>
     <Filter Include="Windows"><UniqueIdentifier>{DAEF7B13-7B09-42E4-8A9B-12A343B2C527}</UniqueIdentifier></Filter>
     <Filter Include="Persistencia"><UniqueIdentifier>{345561CE-979D-4095-99B7-00F946E93A8B}</UniqueIdentifier></Filter>
     <Filter Include="Recursos"><UniqueIdentifier>{A1C20618-947F-477E-87CF-6E00D7816FF7}</UniqueIdentifier></Filter>
@@ -10,12 +11,14 @@
   <ItemGroup>
     <ClCompile Include="..\src\app\main.cpp"><Filter>Aplicación</Filter></ClCompile>
     <ClCompile Include="..\src\core\comparison.cpp"><Filter>Núcleo</Filter></ClCompile>
+    <ClCompile Include="..\src\i18n\i18n.cpp"><Filter>Idiomas</Filter></ClCompile>
     <ClCompile Include="..\src\platform\windows_inventory.cpp"><Filter>Windows</Filter></ClCompile>
     <ClCompile Include="..\src\storage\repository.cpp"><Filter>Persistencia</Filter></ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\src\core\comparison.h"><Filter>Núcleo</Filter></ClInclude>
     <ClInclude Include="..\src\core\snapshot.h"><Filter>Núcleo</Filter></ClInclude>
+    <ClInclude Include="..\src\i18n\i18n.h"><Filter>Idiomas</Filter></ClInclude>
     <ClInclude Include="..\src\platform\windows_inventory.h"><Filter>Windows</Filter></ClInclude>
     <ClInclude Include="..\src\storage\repository.h"><Filter>Persistencia</Filter></ClInclude>
     <ClInclude Include="..\resources\resource.h"><Filter>Recursos</Filter></ClInclude>
@@ -23,4 +26,3 @@
   <ItemGroup><ResourceCompile Include="..\resources\hardware-vault.rc"><Filter>Recursos</Filter></ResourceCompile></ItemGroup>
   <ItemGroup><None Include="..\resources\app.manifest"><Filter>Recursos</Filter></None></ItemGroup>
 </Project>
-

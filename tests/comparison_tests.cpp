@@ -1,4 +1,5 @@
 #include "core/comparison.h"
+#include "i18n/i18n.h"
 
 #include <iostream>
 
@@ -56,6 +57,13 @@ int main() {
                 "un numero de serie debe producir confianza alta")) ++failures;
     if (!expect(hv::component_confidence(battery_before.components.front()).starts_with(L"Media"),
                 "fabricante y modelo sin serie deben producir confianza media")) ++failures;
+
+    hv::i18n::set_language(hv::i18n::Language::english);
+    if (!expect(hv::component_confidence(before.components.front()).starts_with(L"High"),
+                "la confianza debe estar disponible en ingles")) ++failures;
+    const auto english_result = hv::compare_snapshots(before, replaced);
+    if (!expect(!english_result.messages.empty() && english_result.messages.front().starts_with(L"Appears different"),
+                "los resultados de comparacion deben traducirse al ingles")) ++failures;
 
     return failures == 0 ? 0 : 1;
 }

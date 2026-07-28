@@ -1,4 +1,5 @@
 #include "core/comparison.h"
+#include "i18n/i18n.h"
 
 #include <algorithm>
 #include <cwctype>
@@ -35,19 +36,19 @@ std::wstring key(const Component& component) {
 
 std::wstring component_display_name(const Component& component) {
     if (!component.model.empty()) {
-        return component.type + L" (" + component.model + L")";
+        return i18n::component_type(component.type) + L" (" + component.model + L")";
     }
-    return component.type;
+    return i18n::component_type(component.type);
 }
 
 std::wstring component_confidence(const Component& component) {
     if (!component.serial.empty()) {
-        return L"Alta — Windows proporcionó un identificador único";
+        return i18n::text(i18n::Id::confidence_high);
     }
     if (!component.manufacturer.empty() && !component.model.empty()) {
-        return L"Media — se comparan fabricante y modelo";
+        return i18n::text(i18n::Id::confidence_medium);
     }
-    return L"Baja — Windows no proporcionó suficientes identificadores";
+    return i18n::text(i18n::Id::confidence_low);
 }
 
 ComparisonResult compare_snapshots(const Snapshot& before, const Snapshot& after) {
@@ -66,18 +67,20 @@ ComparisonResult compare_snapshots(const Snapshot& before, const Snapshot& after
         const auto found = current.find(component_key);
         if (found == current.end()) {
             result.status = ComparisonStatus::changed;
-            result.messages.push_back(L"Ya no se encontro: " + component_display_name(*old_component));
+            result.messages.push_back(std::wstring(i18n::text(i18n::Id::no_longer_found)) + L": " +
+                                      component_display_name(*old_component));
             continue;
         }
 
         const Component& new_component = *found->second;
         if (identity(*old_component) != identity(new_component)) {
             result.status = ComparisonStatus::changed;
-            std::wstring message = L"Parece diferente: " + component_display_name(*old_component);
+            std::wstring message = std::wstring(i18n::text(i18n::Id::appears_different)) + L": " +
+                                   component_display_name(*old_component);
             if (!old_component->serial.empty() && !new_component.serial.empty()) {
-                message += L" (el identificador único no coincide)";
+                message += L" (" + std::wstring(i18n::text(i18n::Id::unique_id_mismatch)) + L")";
             } else {
-                message += L" (cambió el fabricante o modelo disponible)";
+                message += L" (" + std::wstring(i18n::text(i18n::Id::model_mismatch)) + L")";
             }
             result.messages.push_back(std::move(message));
         }
@@ -88,12 +91,13 @@ ComparisonResult compare_snapshots(const Snapshot& before, const Snapshot& after
             if (result.status == ComparisonStatus::unchanged) {
                 result.status = ComparisonStatus::review;
             }
-            result.messages.push_back(L"Componente nuevo detectado: " + component_display_name(*new_component));
+            result.messages.push_back(std::wstring(i18n::text(i18n::Id::new_component)) + L": " +
+                                      component_display_name(*new_component));
         }
     }
 
     if (result.messages.empty()) {
-        result.messages.push_back(L"No se detectaron cambios importantes en los componentes disponibles.");
+        result.messages.push_back(i18n::text(i18n::Id::no_changes));
     }
 
     return result;

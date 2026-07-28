@@ -1,4 +1,5 @@
 #include "storage/repository.h"
+#include "i18n/i18n.h"
 
 #include <windows.h>
 #include <shlobj.h>
@@ -89,14 +90,15 @@ bool write_snapshot(const std::filesystem::path& path, const Snapshot& snapshot,
     std::error_code directory_error;
     std::filesystem::create_directories(path.parent_path(), directory_error);
     if (directory_error) {
-        error = L"No se pudo crear la carpeta donde se guardan las revisiones.";
+        error = i18n::select(L"No se pudo crear la carpeta donde se guardan las revisiones.",
+                             L"The review storage folder could not be created.");
         return false;
     }
 
     const auto temporary = path.wstring() + L".tmp";
     std::ofstream output(std::filesystem::path(temporary), std::ios::binary | std::ios::trunc);
     if (!output) {
-        error = L"No se pudo crear el archivo de revision.";
+        error = i18n::select(L"No se pudo crear el archivo de revisión.", L"The review file could not be created.");
         return false;
     }
 
@@ -110,7 +112,7 @@ bool write_snapshot(const std::filesystem::path& path, const Snapshot& snapshot,
     }
     output.flush();
     if (!output) {
-        error = L"No se pudo terminar de guardar la revision.";
+        error = i18n::select(L"No se pudo terminar de guardar la revisión.", L"The review could not be fully saved.");
         output.close();
         DeleteFileW(temporary.c_str());
         return false;
@@ -118,7 +120,8 @@ bool write_snapshot(const std::filesystem::path& path, const Snapshot& snapshot,
     output.close();
 
     if (!MoveFileExW(temporary.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
-        error = L"No se pudo completar el guardado seguro de la revision.";
+        error = i18n::select(L"No se pudo completar el guardado seguro de la revisión.",
+                             L"The review could not be saved safely.");
         DeleteFileW(temporary.c_str());
         return false;
     }
@@ -158,13 +161,15 @@ std::optional<Snapshot> load_baseline(std::wstring& error) {
     const auto path = data_directory() / L"revision-inicial.hvs";
     std::ifstream input(path, std::ios::binary);
     if (!input) {
-        error = L"Todavia no existe una revision inicial. Prepara el equipo antes de entregarlo.";
+        error = i18n::select(L"Todavía no existe una revisión inicial. Prepara el equipo antes de entregarlo.",
+                             L"There is no initial review yet. Prepare the computer before handing it over.");
         return std::nullopt;
     }
 
     std::string line;
     if (!std::getline(input, line) || line != "HVS1") {
-        error = L"La revision inicial no tiene un formato valido.";
+        error = i18n::select(L"La revisión inicial no tiene un formato válido.",
+                             L"The initial review has an invalid format.");
         return std::nullopt;
     }
 
@@ -184,7 +189,8 @@ std::optional<Snapshot> load_baseline(std::wstring& error) {
     }
 
     if (snapshot.created_at.empty() || snapshot.components.empty()) {
-        error = L"La revision inicial esta incompleta o danada.";
+        error = i18n::select(L"La revisión inicial está incompleta o dañada.",
+                             L"The initial review is incomplete or damaged.");
         return std::nullopt;
     }
     return snapshot;

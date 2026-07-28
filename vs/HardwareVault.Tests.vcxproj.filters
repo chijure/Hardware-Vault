@@ -3,13 +3,16 @@
   <ItemGroup>
     <Filter Include="Pruebas"><UniqueIdentifier>{C74B9FCB-B440-4866-BF46-1192DBE1B770}</UniqueIdentifier></Filter>
     <Filter Include="Núcleo"><UniqueIdentifier>{4F5C7DAA-F428-4E71-A36B-EEEF889AD18D}</UniqueIdentifier></Filter>
+    <Filter Include="Idiomas"><UniqueIdentifier>{A5334564-42D0-4C16-809A-B5500D93621B}</UniqueIdentifier></Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="..\tests\comparison_tests.cpp"><Filter>Pruebas</Filter></ClCompile>
     <ClCompile Include="..\src\core\comparison.cpp"><Filter>Núcleo</Filter></ClCompile>
+    <ClCompile Include="..\src\i18n\i18n.cpp"><Filter>Idiomas</Filter></ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\src\core\comparison.h"><Filter>Núcleo</Filter></ClInclude>
     <ClInclude Include="..\src\core\snapshot.h"><Filter>Núcleo</Filter></ClInclude>
+    <ClInclude Include="..\src\i18n\i18n.h"><Filter>Idiomas</Filter></ClInclude>
   </ItemGroup>
 </Project>

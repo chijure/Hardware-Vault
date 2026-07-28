@@ -1,4 +1,5 @@
 #include "platform/windows_inventory.h"
+#include "i18n/i18n.h"
 
 #define _WIN32_DCOM
 #include <windows.h>
@@ -132,16 +133,31 @@ std::wstring format_bytes(const std::wstring& value) {
 }
 
 std::wstring friendly_detail(const std::wstring& label, const std::wstring& value) {
-    if (label.find(L"(bytes)") != std::wstring::npos) {
-        std::wstring clean_label = label;
+    std::wstring display_label = label;
+    if (i18n::language() == i18n::Language::english) {
+        if (label == L"Versión" || label == L"Version") display_label = L"Version";
+        else if (label == L"Núcleos") display_label = L"Cores";
+        else if (label == L"Procesadores lógicos") display_label = L"Logical processors";
+        else if (label.starts_with(L"Capacidad")) display_label = L"Capacity (bytes)";
+        else if (label == L"Velocidad (MHz)") display_label = L"Speed (MHz)";
+        else if (label == L"Interfaz") display_label = L"Interface";
+        else if (label == L"Fecha") display_label = L"Date";
+        else if (label == L"Identificador técnico") display_label = L"Technical identifier";
+        else if (label == L"Carga estimada (%)") display_label = L"Estimated charge (%)";
+        else if (label == L"Estado") display_label = L"Status";
+        else if (label.starts_with(L"Memoria")) display_label = L"Memory (bytes)";
+        else if (label == L"Controlador") display_label = L"Driver";
+    }
+    if (display_label.find(L"(bytes)") != std::wstring::npos) {
+        std::wstring clean_label = display_label;
         const auto suffix = clean_label.find(L" (bytes)");
         if (suffix != std::wstring::npos) clean_label.erase(suffix);
         return clean_label + L": " + format_bytes(value);
     }
-    if (label == L"Fecha" && value.size() >= 8) {
-        return label + L": " + value.substr(0, 4) + L"-" + value.substr(4, 2) + L"-" + value.substr(6, 2);
+    if ((label == L"Fecha" || display_label == L"Date") && value.size() >= 8) {
+        return display_label + L": " + value.substr(0, 4) + L"-" + value.substr(4, 2) + L"-" + value.substr(6, 2);
     }
-    return label + L": " + value;
+    return display_label + L": " + value;
 }
 
 std::wstring join_details(const std::vector<std::pair<std::wstring, std::wstring>>& values) {
@@ -179,7 +195,8 @@ bool append_query(IWbemServices* services, const QueryDefinition& definition,
     SysFreeString(language);
     SysFreeString(query);
     if (FAILED(query_result)) {
-        error = L"Windows no permitio consultar " + std::wstring(definition.type) + L".";
+        error = i18n::select(L"Windows no permitió consultar este tipo de componente.",
+                             L"Windows did not allow this component type to be queried.");
         return false;
     }
     ComPtr<IEnumWbemClassObject> enumerator(raw_enumerator);
@@ -225,7 +242,8 @@ CollectionResult collect_windows_inventory() {
     const HRESULT init_result = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     const bool uninitialize = SUCCEEDED(init_result);
     if (FAILED(init_result) && init_result != RPC_E_CHANGED_MODE) {
-        result.error = L"No se pudo iniciar el servicio de inventario de Windows.";
+        result.error = i18n::select(L"No se pudo iniciar el servicio de inventario de Windows.",
+                                    L"The Windows inventory service could not be started.");
         return result;
     }
 
@@ -233,7 +251,8 @@ CollectionResult collect_windows_inventory() {
         nullptr, -1, nullptr, nullptr, RPC_C_AUTHN_LEVEL_DEFAULT,
         RPC_C_IMP_LEVEL_IMPERSONATE, nullptr, EOAC_NONE, nullptr);
     if (FAILED(security_result) && security_result != RPC_E_TOO_LATE) {
-        result.error = L"Windows no permitio preparar una consulta segura del hardware.";
+        result.error = i18n::select(L"Windows no permitió preparar una consulta segura del hardware.",
+                                    L"Windows could not prepare a secure hardware query.");
         if (uninitialize) CoUninitialize();
         return result;
     }
@@ -242,7 +261,8 @@ CollectionResult collect_windows_inventory() {
     HRESULT hr = CoCreateInstance(CLSID_WbemLocator, nullptr, CLSCTX_INPROC_SERVER,
                                   IID_IWbemLocator, reinterpret_cast<void**>(&raw_locator));
     if (FAILED(hr)) {
-        result.error = L"No se encontro el servicio WMI de Windows.";
+        result.error = i18n::select(L"No se encontró el servicio WMI de Windows.",
+                                    L"The Windows WMI service was not found.");
         if (uninitialize) CoUninitialize();
         return result;
     }
@@ -254,7 +274,8 @@ CollectionResult collect_windows_inventory() {
                                 nullptr, nullptr, &raw_services);
     SysFreeString(namespace_path);
     if (FAILED(hr)) {
-        result.error = L"No fue posible leer la informacion del equipo mediante WMI.";
+        result.error = i18n::select(L"No fue posible leer la información del equipo mediante WMI.",
+                                    L"The computer information could not be read through WMI.");
         locator.reset();
         if (uninitialize) CoUninitialize();
         return result;
@@ -264,7 +285,8 @@ CollectionResult collect_windows_inventory() {
     hr = CoSetProxyBlanket(services.get(), RPC_C_AUTHN_WINNT, RPC_C_AUTHZ_NONE, nullptr,
                            RPC_C_AUTHN_LEVEL_CALL, RPC_C_IMP_LEVEL_IMPERSONATE, nullptr, EOAC_NONE);
     if (FAILED(hr)) {
-        result.error = L"Windows rechazo el acceso de lectura al inventario.";
+        result.error = i18n::select(L"Windows rechazó el acceso de lectura al inventario.",
+                                    L"Windows denied read access to the inventory.");
         services.reset();
         locator.reset();
         if (uninitialize) CoUninitialize();
@@ -310,7 +332,9 @@ CollectionResult collect_windows_inventory() {
 
     result.success = !result.snapshot.components.empty();
     if (!result.success) {
-        result.error = first_warning.empty() ? L"No se encontraron componentes para guardar." : first_warning;
+        result.error = first_warning.empty()
+            ? i18n::select(L"No se encontraron componentes para guardar.", L"No components were found to save.")
+            : first_warning;
     }
     services.reset();
     locator.reset();

@@ -1,4 +1,5 @@
 #include "core/comparison.h"
+#include "i18n/i18n.h"
 #include "platform/windows_inventory.h"
 #include "storage/repository.h"
 
@@ -16,6 +17,8 @@ constexpr wchar_t kWindowClass[] = L"HardwareVaultMainWindow";
 constexpr int kPrepareButton = 1001;
 constexpr int kReviewButton = 1002;
 constexpr int kHistoryButton = 1003;
+constexpr int kSpanishLanguage = 1101;
+constexpr int kEnglishLanguage = 1102;
 
 HWND g_title = nullptr;
 HWND g_subtitle = nullptr;
@@ -27,6 +30,8 @@ HFONT g_title_font = nullptr;
 HFONT g_body_font = nullptr;
 HBRUSH g_background = nullptr;
 
+const wchar_t* tr(hv::i18n::Id id) { return hv::i18n::text(id); }
+
 void set_status(const std::wstring& text) {
     SetWindowTextW(g_status, text.c_str());
     UpdateWindow(g_status);
@@ -34,55 +39,52 @@ void set_status(const std::wstring& text) {
 
 std::wstring snapshot_summary(const hv::Snapshot& snapshot) {
     std::wostringstream text;
-    text << L"FICHA DE IDENTIDAD DEL EQUIPO\r\n";
-    text << L"========================================\r\n";
-    text << L"Nombre del equipo: " << snapshot.computer_name << L"\r\n";
-    text << L"Arquitectura del análisis: " << snapshot.architecture << L"\r\n";
-    text << L"Fecha de la revisión: " << snapshot.created_at << L"\r\n";
-    text << L"Elementos identificados: " << snapshot.components.size() << L"\r\n\r\n";
+    text << tr(hv::i18n::Id::identity_title) << L"\r\n";
+    text << tr(hv::i18n::Id::separator) << L"\r\n";
+    text << tr(hv::i18n::Id::computer_name) << L": " << snapshot.computer_name << L"\r\n";
+    text << tr(hv::i18n::Id::analysis_architecture) << L": " << snapshot.architecture << L"\r\n";
+    text << tr(hv::i18n::Id::review_date) << L": " << snapshot.created_at << L"\r\n";
+    text << tr(hv::i18n::Id::identified_elements) << L": " << snapshot.components.size() << L"\r\n\r\n";
     for (const auto& component : snapshot.components) {
-        text << L"[ " << component.type << L" ]\r\n";
-        if (!component.slot.empty()) text << L"Ubicación: " << component.slot << L"\r\n";
-        text << L"Fabricante: " << (component.manufacturer.empty() ? L"No informado" : component.manufacturer) << L"\r\n";
-        text << L"Modelo: " << (component.model.empty() ? L"No informado" : component.model) << L"\r\n";
-        text << L"Identificador único: " << (component.serial.empty() ? L"No disponible" : component.serial) << L"\r\n";
-        if (!component.details.empty()) text << L"Características: " << component.details << L"\r\n";
-        text << L"Confianza: " << hv::component_confidence(component) << L"\r\n";
+        text << L"[ " << hv::i18n::component_type(component.type) << L" ]\r\n";
+        if (!component.slot.empty()) text << tr(hv::i18n::Id::location) << L": " << component.slot << L"\r\n";
+        text << tr(hv::i18n::Id::manufacturer) << L": "
+             << (component.manufacturer.empty() ? tr(hv::i18n::Id::not_reported) : component.manufacturer.c_str()) << L"\r\n";
+        text << tr(hv::i18n::Id::model) << L": "
+             << (component.model.empty() ? tr(hv::i18n::Id::not_reported) : component.model.c_str()) << L"\r\n";
+        text << tr(hv::i18n::Id::unique_identifier) << L": "
+             << (component.serial.empty() ? tr(hv::i18n::Id::unavailable) : component.serial.c_str()) << L"\r\n";
+        if (!component.details.empty()) text << tr(hv::i18n::Id::features) << L": " << component.details << L"\r\n";
+        text << tr(hv::i18n::Id::confidence) << L": " << hv::component_confidence(component) << L"\r\n";
         text << L"----------------------------------------\r\n\r\n";
     }
-    text << L"Los datos provienen de Windows y del firmware del fabricante. “No disponible” no significa que falte una pieza.";
+    text << tr(hv::i18n::Id::data_notice);
     return text.str();
 }
 
 void prepare_computer(HWND owner) {
     const int answer = MessageBoxW(
-        owner,
-        L"Se guardará una revisión inicial de los componentes actuales.\n\n"
-        L"Hazlo antes de entregar el equipo y conserva una copia fuera de esta computadora. ¿Continuar?",
-        L"Preparar mi equipo", MB_ICONINFORMATION | MB_OKCANCEL);
+        owner, tr(hv::i18n::Id::prepare_question), tr(hv::i18n::Id::prepare_title),
+        MB_ICONINFORMATION | MB_OKCANCEL);
     if (answer != IDOK) return;
 
     EnableWindow(g_prepare, FALSE);
     EnableWindow(g_review, FALSE);
-    set_status(L"Analizando los componentes del equipo…\r\nEsto puede tardar unos segundos.");
+    set_status(tr(hv::i18n::Id::analyzing));
 
     const hv::CollectionResult collected = hv::collect_windows_inventory();
     if (!collected.success) {
-        set_status(L"No pudimos completar la revisión.\r\n\r\n" + collected.error);
-        MessageBoxW(owner, collected.error.c_str(), L"No se pudo analizar el equipo", MB_ICONERROR);
+        set_status(std::wstring(tr(hv::i18n::Id::analysis_failed)) + collected.error);
+        MessageBoxW(owner, collected.error.c_str(), tr(hv::i18n::Id::analysis_failed_title), MB_ICONERROR);
     } else {
         std::wstring error;
         if (!hv::save_baseline(collected.snapshot, error)) {
-            set_status(L"El análisis terminó, pero no se pudo guardar.\r\n\r\n" + error);
-            MessageBoxW(owner, error.c_str(), L"No se pudo guardar", MB_ICONERROR);
+            set_status(std::wstring(tr(hv::i18n::Id::save_failed)) + error);
+            MessageBoxW(owner, error.c_str(), tr(hv::i18n::Id::save_failed_title), MB_ICONERROR);
         } else {
-            set_status(snapshot_summary(collected.snapshot) +
-                       L"\r\nLa revisión inicial quedó guardada. Ya puedes entregar el equipo.");
-            MessageBoxW(
-                owner,
-                L"La revisión inicial quedó guardada correctamente.\n\n"
-                L"Cuando recuperes el equipo, abre Hardware Vault y elige “Revisar un equipo que me devolvieron”.",
-                L"Equipo preparado", MB_ICONINFORMATION | MB_OK);
+            set_status(snapshot_summary(collected.snapshot) + tr(hv::i18n::Id::baseline_saved_suffix));
+            MessageBoxW(owner, tr(hv::i18n::Id::baseline_saved_message),
+                        tr(hv::i18n::Id::baseline_saved_title), MB_ICONINFORMATION | MB_OK);
         }
     }
     EnableWindow(g_prepare, TRUE);
@@ -94,21 +96,21 @@ std::wstring comparison_text(const hv::Snapshot& baseline, const hv::Snapshot& c
     std::wostringstream text;
     switch (comparison.status) {
         case hv::ComparisonStatus::unchanged:
-            text << L"TODO PARECE ESTAR IGUAL\r\n";
+            text << tr(hv::i18n::Id::status_same) << L"\r\n";
             break;
         case hv::ComparisonStatus::review:
-            text << L"HAY CAMBIOS QUE CONVIENE REVISAR\r\n";
+            text << tr(hv::i18n::Id::status_review) << L"\r\n";
             break;
         case hv::ComparisonStatus::changed:
-            text << L"SE DETECTARON DIFERENCIAS IMPORTANTES\r\n";
+            text << tr(hv::i18n::Id::status_changed) << L"\r\n";
             break;
     }
-    text << L"\r\nRevisión inicial: " << baseline.created_at;
-    text << L"\r\nRevisión actual: " << current.created_at << L"\r\n\r\n";
+    text << L"\r\n" << tr(hv::i18n::Id::initial_review) << L": " << baseline.created_at;
+    text << L"\r\n" << tr(hv::i18n::Id::current_review) << L": " << current.created_at << L"\r\n\r\n";
     for (const auto& message : comparison.messages) {
         text << L"• " << message << L"\r\n";
     }
-    text << L"\r\nHardware Vault muestra diferencias técnicas disponibles; no determina por sí solo su causa.";
+    text << L"\r\n" << tr(hv::i18n::Id::comparison_notice);
     return text.str();
 }
 
@@ -123,11 +125,11 @@ void review_returned_computer(HWND owner) {
 
     EnableWindow(g_prepare, FALSE);
     EnableWindow(g_review, FALSE);
-    set_status(L"Comparando los componentes actuales con la revisión inicial…");
+    set_status(tr(hv::i18n::Id::comparing));
     const hv::CollectionResult collected = hv::collect_windows_inventory();
     if (!collected.success) {
-        set_status(L"No pudimos completar la revisión.\r\n\r\n" + collected.error);
-        MessageBoxW(owner, collected.error.c_str(), L"No se pudo analizar el equipo", MB_ICONERROR);
+        set_status(std::wstring(tr(hv::i18n::Id::analysis_failed)) + collected.error);
+        MessageBoxW(owner, collected.error.c_str(), tr(hv::i18n::Id::analysis_failed_title), MB_ICONERROR);
     } else {
         const hv::ComparisonResult comparison = hv::compare_snapshots(*baseline, collected.snapshot);
         std::wstring save_error;
@@ -139,9 +141,9 @@ void review_returned_computer(HWND owner) {
         if (comparison.status == hv::ComparisonStatus::changed) icon = MB_ICONEXCLAMATION;
         MessageBoxW(owner,
                     comparison.status == hv::ComparisonStatus::unchanged
-                        ? L"No se detectaron cambios importantes en la información disponible."
-                        : L"Se encontraron diferencias. Revisa la explicación mostrada en la ventana.",
-                    L"Resultado de la comparación", icon | MB_OK);
+                        ? tr(hv::i18n::Id::comparison_same_message)
+                        : tr(hv::i18n::Id::comparison_changes_message),
+                    tr(hv::i18n::Id::comparison_title), icon | MB_OK);
     }
     EnableWindow(g_prepare, TRUE);
     EnableWindow(g_review, TRUE);
@@ -153,7 +155,7 @@ void open_history(HWND owner) {
     std::filesystem::create_directories(folder, error);
     if (error || reinterpret_cast<INT_PTR>(ShellExecuteW(owner, L"open", folder.c_str(), nullptr, nullptr,
                                                          SW_SHOWNORMAL)) <= 32) {
-        MessageBoxW(owner, L"No fue posible abrir la carpeta de revisiones.", L"Hardware Vault", MB_ICONERROR);
+        MessageBoxW(owner, tr(hv::i18n::Id::open_folder_failed), L"Hardware Vault", MB_ICONERROR);
     }
 }
 
@@ -172,6 +174,32 @@ void layout(HWND window) {
     MoveWindow(g_review, margin + button_width + button_gap, 116, button_width, 46, TRUE);
     MoveWindow(g_history, margin + (button_width + button_gap) * 2, 116, button_width, 46, TRUE);
     MoveWindow(g_status, margin, 180, width - margin * 2, height - 206, TRUE);
+}
+
+void refresh_language(HWND window) {
+    SetWindowTextW(window, tr(hv::i18n::Id::app_title));
+    SetWindowTextW(g_title, L"Hardware Vault");
+    SetWindowTextW(g_subtitle, tr(hv::i18n::Id::app_subtitle));
+    SetWindowTextW(g_prepare, tr(hv::i18n::Id::prepare_button));
+    SetWindowTextW(g_review, tr(hv::i18n::Id::review_button));
+    SetWindowTextW(g_history, tr(hv::i18n::Id::history_button));
+    set_status(tr(hv::i18n::Id::welcome));
+
+    HMENU menu = GetMenu(window);
+    if (menu != nullptr) {
+        ModifyMenuW(menu, 0, MF_BYPOSITION | MF_POPUP,
+                    reinterpret_cast<UINT_PTR>(GetSubMenu(menu, 0)), tr(hv::i18n::Id::language_menu));
+        HMENU language_menu = GetSubMenu(menu, 0);
+        ModifyMenuW(language_menu, kSpanishLanguage, MF_BYCOMMAND | MF_STRING,
+                    kSpanishLanguage, tr(hv::i18n::Id::spanish));
+        ModifyMenuW(language_menu, kEnglishLanguage, MF_BYCOMMAND | MF_STRING,
+                    kEnglishLanguage, tr(hv::i18n::Id::english));
+        CheckMenuRadioItem(language_menu, kSpanishLanguage, kEnglishLanguage,
+                           hv::i18n::language() == hv::i18n::Language::spanish
+                               ? kSpanishLanguage : kEnglishLanguage,
+                           MF_BYCOMMAND);
+        DrawMenuBar(window);
+    }
 }
 
 LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam) {
@@ -211,6 +239,14 @@ LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LPARAM lp
             for (HWND control : {g_subtitle, g_prepare, g_review, g_history, g_status}) {
                 SendMessageW(control, WM_SETFONT, reinterpret_cast<WPARAM>(g_body_font), TRUE);
             }
+            HMENU menu = CreateMenu();
+            HMENU language_menu = CreatePopupMenu();
+            AppendMenuW(language_menu, MF_STRING, kSpanishLanguage, tr(hv::i18n::Id::spanish));
+            AppendMenuW(language_menu, MF_STRING, kEnglishLanguage, tr(hv::i18n::Id::english));
+            AppendMenuW(menu, MF_POPUP, reinterpret_cast<UINT_PTR>(language_menu),
+                        tr(hv::i18n::Id::language_menu));
+            SetMenu(window, menu);
+            refresh_language(window);
             return 0;
         }
         case WM_SIZE:
@@ -221,6 +257,14 @@ LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LPARAM lp
                 case kPrepareButton: prepare_computer(window); return 0;
                 case kReviewButton: review_returned_computer(window); return 0;
                 case kHistoryButton: open_history(window); return 0;
+                case kSpanishLanguage:
+                    hv::i18n::set_language(hv::i18n::Language::spanish);
+                    refresh_language(window);
+                    return 0;
+                case kEnglishLanguage:
+                    hv::i18n::set_language(hv::i18n::Language::english);
+                    refresh_language(window);
+                    return 0;
             }
             break;
         case WM_CTLCOLORSTATIC: {
@@ -241,6 +285,7 @@ LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LPARAM lp
 }  // namespace
 
 int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show_command) {
+    hv::i18n::initialize();
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     INITCOMMONCONTROLSEX controls{sizeof(controls), ICC_STANDARD_CLASSES};
     InitCommonControlsEx(&controls);
@@ -257,7 +302,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show_command) {
     if (!RegisterClassExW(&window_class)) return 1;
 
     const HWND window = CreateWindowExW(
-        0, kWindowClass, L"Hardware Vault — Revisa tu equipo",
+        0, kWindowClass, tr(hv::i18n::Id::app_title),
         WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT, 900, 650,
         nullptr, nullptr, instance, nullptr);
     if (window == nullptr) return 1;
