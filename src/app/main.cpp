@@ -34,16 +34,23 @@ void set_status(const std::wstring& text) {
 
 std::wstring snapshot_summary(const hv::Snapshot& snapshot) {
     std::wostringstream text;
-    text << L"Revisión completada\r\n\r\n";
-    text << L"Equipo: " << snapshot.computer_name << L"\r\n";
-    text << L"Arquitectura: " << snapshot.architecture << L"\r\n";
-    text << L"Fecha: " << snapshot.created_at << L"\r\n";
-    text << L"Componentes detectados: " << snapshot.components.size() << L"\r\n\r\n";
+    text << L"FICHA DE IDENTIDAD DEL EQUIPO\r\n";
+    text << L"========================================\r\n";
+    text << L"Nombre del equipo: " << snapshot.computer_name << L"\r\n";
+    text << L"Arquitectura del análisis: " << snapshot.architecture << L"\r\n";
+    text << L"Fecha de la revisión: " << snapshot.created_at << L"\r\n";
+    text << L"Elementos identificados: " << snapshot.components.size() << L"\r\n\r\n";
     for (const auto& component : snapshot.components) {
-        text << L"• " << hv::component_display_name(component);
-        if (!component.serial.empty()) text << L" — identificador disponible";
-        text << L"\r\n";
+        text << L"[ " << component.type << L" ]\r\n";
+        if (!component.slot.empty()) text << L"Ubicación: " << component.slot << L"\r\n";
+        text << L"Fabricante: " << (component.manufacturer.empty() ? L"No informado" : component.manufacturer) << L"\r\n";
+        text << L"Modelo: " << (component.model.empty() ? L"No informado" : component.model) << L"\r\n";
+        text << L"Identificador único: " << (component.serial.empty() ? L"No disponible" : component.serial) << L"\r\n";
+        if (!component.details.empty()) text << L"Características: " << component.details << L"\r\n";
+        text << L"Confianza: " << hv::component_confidence(component) << L"\r\n";
+        text << L"----------------------------------------\r\n\r\n";
     }
+    text << L"Los datos provienen de Windows y del firmware del fabricante. “No disponible” no significa que falte una pieza.";
     return text.str();
 }
 
@@ -186,7 +193,11 @@ LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LPARAM lp
                                       reinterpret_cast<HMENU>(static_cast<INT_PTR>(kHistoryButton)), nullptr, nullptr);
             g_status = CreateWindowExW(
                 WS_EX_CLIENTEDGE, L"EDIT",
-                L"Para comenzar, guarda una revisión antes de entregar tu equipo a otra persona o servicio técnico.",
+                L"Protege la identidad de tu equipo\r\n\r\n"
+                L"1. Guarda una ficha antes de entregarlo.\r\n"
+                L"2. Vuelve a analizarlo cuando te lo devuelvan.\r\n"
+                L"3. Hardware Vault comparará los identificadores disponibles.\r\n\r\n"
+                L"Pulsa “Preparar mi equipo” para crear la primera ficha.",
                 WS_CHILD | WS_VISIBLE | WS_VSCROLL | ES_MULTILINE | ES_AUTOVSCROLL | ES_READONLY,
                 0, 0, 0, 0, window, nullptr, nullptr, nullptr);
 

@@ -20,6 +20,6 @@ struct ComparisonResult {
 
 ComparisonResult compare_snapshots(const Snapshot& before, const Snapshot& after);
 std::wstring component_display_name(const Component& component);
+std::wstring component_confidence(const Component& component);
 
 }  // namespace hv
-

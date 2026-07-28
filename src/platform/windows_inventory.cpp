@@ -4,7 +4,9 @@
 #include <windows.h>
 #include <wbemidl.h>
 
+#include <algorithm>
 #include <chrono>
+#include <cwctype>
 #include <iomanip>
 #include <memory>
 #include <sstream>
@@ -32,6 +34,23 @@ std::wstring trim(std::wstring value) {
     }
     const auto last = value.find_last_not_of(L" \t\r\n\0");
     return value.substr(first, last - first + 1);
+}
+
+std::wstring clean_value(std::wstring value) {
+    value = trim(std::move(value));
+    std::wstring lower = value;
+    std::transform(lower.begin(), lower.end(), lower.begin(), [](wchar_t ch) {
+        return static_cast<wchar_t>(std::towlower(ch));
+    });
+    constexpr const wchar_t* invalid_values[] = {
+        L"to be filled by o.e.m.", L"default string", L"system serial number",
+        L"unknown", L"none", L"not applicable", L"n/a", L"00000000",
+        L"0000000000000000", L"ffffffff",
+    };
+    for (const auto* invalid : invalid_values) {
+        if (lower == invalid) return {};
+    }
+    return value;
 }
 
 std::wstring variant_to_string(const VARIANT& value) {
@@ -92,6 +111,39 @@ std::wstring architecture_name() {
 #endif
 }
 
+std::wstring format_bytes(const std::wstring& value) {
+    if (value.empty()) return {};
+    wchar_t* end = nullptr;
+    const unsigned long long bytes = _wcstoui64(value.c_str(), &end, 10);
+    if (end == value.c_str() || *end != L'\0') return value;
+
+    constexpr unsigned long long gib = 1024ULL * 1024ULL * 1024ULL;
+    constexpr unsigned long long mib = 1024ULL * 1024ULL;
+    std::wostringstream output;
+    if (bytes >= gib) {
+        const double amount = static_cast<double>(bytes) / static_cast<double>(gib);
+        output << std::fixed << std::setprecision(amount < 10.0 ? 1 : 0) << amount << L" GB";
+    } else if (bytes >= mib) {
+        output << (bytes / mib) << L" MB";
+    } else {
+        output << bytes << L" bytes";
+    }
+    return output.str();
+}
+
+std::wstring friendly_detail(const std::wstring& label, const std::wstring& value) {
+    if (label.find(L"(bytes)") != std::wstring::npos) {
+        std::wstring clean_label = label;
+        const auto suffix = clean_label.find(L" (bytes)");
+        if (suffix != std::wstring::npos) clean_label.erase(suffix);
+        return clean_label + L": " + format_bytes(value);
+    }
+    if (label == L"Fecha" && value.size() >= 8) {
+        return label + L": " + value.substr(0, 4) + L"-" + value.substr(4, 2) + L"-" + value.substr(6, 2);
+    }
+    return label + L": " + value;
+}
+
 std::wstring join_details(const std::vector<std::pair<std::wstring, std::wstring>>& values) {
     std::wstring result;
     for (const auto& [label, value] : values) {
@@ -101,7 +153,7 @@ std::wstring join_details(const std::vector<std::pair<std::wstring, std::wstring
         if (!result.empty()) {
             result += L"; ";
         }
-        result += label + L": " + value;
+        result += friendly_detail(label, value);
     }
     return result;
 }
@@ -143,10 +195,10 @@ bool append_query(IWbemServices* services, const QueryDefinition& definition,
 
         Component component;
         component.type = definition.type;
-        component.slot = property(object.get(), definition.slot_property);
-        component.manufacturer = property(object.get(), definition.manufacturer_property);
-        component.model = property(object.get(), definition.model_property);
-        component.serial = property(object.get(), definition.serial_property);
+        component.slot = clean_value(property(object.get(), definition.slot_property));
+        component.manufacturer = clean_value(property(object.get(), definition.manufacturer_property));
+        component.model = clean_value(property(object.get(), definition.model_property));
+        component.serial = clean_value(property(object.get(), definition.serial_property));
 
         std::vector<std::pair<std::wstring, std::wstring>> details;
         for (const auto& [label, property_name] : definition.detail_properties) {
@@ -220,9 +272,13 @@ CollectionResult collect_windows_inventory() {
     }
 
     const std::vector<QueryDefinition> queries = {
+        {L"SELECT UUID,Vendor,Name,IdentifyingNumber,Version FROM Win32_ComputerSystemProduct",
+         L"Identidad del equipo", L"UUID", L"Vendor", L"Name", L"IdentifyingNumber",
+         {{L"UUID", L"UUID"}, {L"Versión", L"Version"}}},
         {L"SELECT DeviceID,Manufacturer,Name,ProcessorId,NumberOfCores,NumberOfLogicalProcessors FROM Win32_Processor",
-         L"Procesador", L"DeviceID", L"Manufacturer", L"Name", L"ProcessorId",
-         {{L"Nucleos", L"NumberOfCores"}, {L"Procesadores logicos", L"NumberOfLogicalProcessors"}}},
+         L"Procesador", L"DeviceID", L"Manufacturer", L"Name", L"SerialNumber",
+         {{L"Identificador técnico", L"ProcessorId"}, {L"Núcleos", L"NumberOfCores"},
+          {L"Procesadores lógicos", L"NumberOfLogicalProcessors"}}},
         {L"SELECT DeviceLocator,Manufacturer,PartNumber,SerialNumber,Capacity,Speed FROM Win32_PhysicalMemory",
          L"Memoria RAM", L"DeviceLocator", L"Manufacturer", L"PartNumber", L"SerialNumber",
          {{L"Capacidad (bytes)", L"Capacity"}, {L"Velocidad (MHz)", L"Speed"}}},
@@ -235,11 +291,13 @@ CollectionResult collect_windows_inventory() {
          L"BIOS", L"Name", L"Manufacturer", L"SMBIOSBIOSVersion", L"SerialNumber",
          {{L"Fecha", L"ReleaseDate"}}},
         {L"SELECT DeviceID,Name,Manufacturer,PNPDeviceID,EstimatedChargeRemaining,Status FROM Win32_Battery",
-         L"Bateria", L"DeviceID", L"Manufacturer", L"Name", L"PNPDeviceID",
-         {{L"Carga estimada (%)", L"EstimatedChargeRemaining"}, {L"Estado", L"Status"}}},
+         L"Batería", L"DeviceID", L"Manufacturer", L"Name", L"SerialNumber",
+         {{L"Identificador técnico", L"PNPDeviceID"}, {L"Carga estimada (%)", L"EstimatedChargeRemaining"},
+          {L"Estado", L"Status"}}},
         {L"SELECT DeviceID,AdapterCompatibility,Name,PNPDeviceID,AdapterRAM,DriverVersion FROM Win32_VideoController",
-         L"Graficos", L"DeviceID", L"AdapterCompatibility", L"Name", L"PNPDeviceID",
-         {{L"Memoria (bytes)", L"AdapterRAM"}, {L"Controlador", L"DriverVersion"}}},
+         L"Gráficos", L"DeviceID", L"AdapterCompatibility", L"Name", L"SerialNumber",
+         {{L"Identificador técnico", L"PNPDeviceID"}, {L"Memoria (bytes)", L"AdapterRAM"},
+          {L"Controlador", L"DriverVersion"}}},
     };
 
     std::wstring first_warning;

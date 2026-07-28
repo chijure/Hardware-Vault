@@ -21,7 +21,10 @@ std::wstring identity(const Component& component) {
     if (!component.serial.empty()) {
         return normalized(component.serial);
     }
-    return normalized(component.manufacturer + L"|" + component.model + L"|" + component.details);
+    // Volatile details such as battery charge and driver version must never be
+    // treated as identity. Without a serial number we can only compare the
+    // manufacturer and model, and report a lower confidence to the user.
+    return normalized(component.manufacturer + L"|" + component.model);
 }
 
 std::wstring key(const Component& component) {
@@ -35,6 +38,16 @@ std::wstring component_display_name(const Component& component) {
         return component.type + L" (" + component.model + L")";
     }
     return component.type;
+}
+
+std::wstring component_confidence(const Component& component) {
+    if (!component.serial.empty()) {
+        return L"Alta — Windows proporcionó un identificador único";
+    }
+    if (!component.manufacturer.empty() && !component.model.empty()) {
+        return L"Media — se comparan fabricante y modelo";
+    }
+    return L"Baja — Windows no proporcionó suficientes identificadores";
 }
 
 ComparisonResult compare_snapshots(const Snapshot& before, const Snapshot& after) {
@@ -60,7 +73,13 @@ ComparisonResult compare_snapshots(const Snapshot& before, const Snapshot& after
         const Component& new_component = *found->second;
         if (identity(*old_component) != identity(new_component)) {
             result.status = ComparisonStatus::changed;
-            result.messages.push_back(L"Parece diferente: " + component_display_name(*old_component));
+            std::wstring message = L"Parece diferente: " + component_display_name(*old_component);
+            if (!old_component->serial.empty() && !new_component.serial.empty()) {
+                message += L" (el identificador único no coincide)";
+            } else {
+                message += L" (cambió el fabricante o modelo disponible)";
+            }
+            result.messages.push_back(std::move(message));
         }
     }
 
@@ -81,4 +100,3 @@ ComparisonResult compare_snapshots(const Snapshot& before, const Snapshot& after
 }
 
 }  // namespace hv
-

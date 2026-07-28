@@ -43,5 +43,19 @@ int main() {
     if (!expect(new_component.status == hv::ComparisonStatus::review,
                 "un componente nuevo debe solicitar revision")) ++failures;
 
+    hv::Snapshot battery_before;
+    battery_before.components.push_back({L"Batería", L"BAT0", L"Microsoft", L"Batería compatible", L"",
+                                         L"Carga estimada (%): 90"});
+    hv::Snapshot battery_after = battery_before;
+    battery_after.components.front().details = L"Carga estimada (%): 35";
+    const auto battery_charge_changed = hv::compare_snapshots(battery_before, battery_after);
+    if (!expect(battery_charge_changed.status == hv::ComparisonStatus::unchanged,
+                "un dato variable de bateria no debe parecer un reemplazo")) ++failures;
+
+    if (!expect(hv::component_confidence(before.components.front()).starts_with(L"Alta"),
+                "un numero de serie debe producir confianza alta")) ++failures;
+    if (!expect(hv::component_confidence(battery_before.components.front()).starts_with(L"Media"),
+                "fabricante y modelo sin serie deben producir confianza media")) ++failures;
+
     return failures == 0 ? 0 : 1;
 }
