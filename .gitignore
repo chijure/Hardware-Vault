@@ -1,24 +1,100 @@
-# Build output
+# -----------------------------------------------------------------------------
+# Build directories
+# -----------------------------------------------------------------------------
 /build/
 /out/
+/bin/
+/Debug/
+/Release/
+/RelWithDebInfo/
+/MinSizeRel/
+/Win32/
+/x64/
+/ARM64/
+
+# CMake generated files (when configured accidentally in the source tree)
+/CMakeFiles/
+/CMakeCache.txt
+/cmake_install.cmake
+/CTestTestfile.cmake
+/Testing/
+/_deps/
+/compile_commands.json
+
+# -----------------------------------------------------------------------------
+# Visual Studio and editors
+# -----------------------------------------------------------------------------
 /.vs/
-
-# IDE and compiler files
-*.user
+/.vscode/
+/.idea/
 *.suo
+*.user
+*.userosscache
+*.sln.docstates
 *.VC.db
+*.VC.db-shm
+*.VC.db-wal
 *.VC.VC.opendb
-*.obj
-*.pdb
-*.ilk
-*.exe
+*.opendb
+*.ipch
+ipch/
 
-# Local application data and reports
+# Keep the shared Visual Studio solution and project definitions tracked:
+# HardwareVault.sln, vs/*.vcxproj and vs/*.vcxproj.filters.
+
+# -----------------------------------------------------------------------------
+# C/C++ compiler and linker output
+# -----------------------------------------------------------------------------
+*.obj
+*.pch
+*.pdb
+*.idb
+*.ilk
+*.iobj
+*.ipdb
+*.tlog
+*.lastbuildstate
+*.res
+*.exp
+*.lib
+*.dll
+*.exe
+*.appx
+*.msix
+*.msi
+
+# Test, coverage and diagnostic output
+*.log
+*.gcda
+*.gcno
+*.coverage
+*.coveragexml
+TestResults/
+
+# -----------------------------------------------------------------------------
+# Hardware Vault local/private data
+# -----------------------------------------------------------------------------
+HardwareVaultData/
 *.hvs
 *.report.html
 
-# Operating system files
+# Signing keys and local environment secrets
+*.pfx
+*.p12
+*.key
+.env
+.env.*
+!.env.example
+
+# -----------------------------------------------------------------------------
+# Temporary and operating-system files
+# -----------------------------------------------------------------------------
+*.tmp
+*.bak
+*.swp
+*~
 Thumbs.db
+ehthumbs.db
 Desktop.ini
 .DS_Store
-
+$RECYCLE.BIN/
