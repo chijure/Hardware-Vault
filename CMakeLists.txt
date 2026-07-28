@@ -20,7 +20,8 @@ target_include_directories(hardware-vault PRIVATE src)
 
 if(MSVC)
     target_compile_options(hardware-vault PRIVATE /W4 /permissive- /EHsc /utf-8)
-    target_link_options(hardware-vault PRIVATE /SUBSYSTEM:WINDOWS)
+    # The application manifest is embedded by resources/hardware-vault.rc.
+    target_link_options(hardware-vault PRIVATE /SUBSYSTEM:WINDOWS /MANIFEST:NO)
 endif()
 
 target_link_libraries(hardware-vault PRIVATE

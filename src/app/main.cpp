@@ -176,11 +176,14 @@ LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LPARAM lp
                 L"STATIC", L"Comprueba de forma sencilla si los componentes de tu equipo cambiaron.",
                 WS_CHILD | WS_VISIBLE, 0, 0, 0, 0, window, nullptr, nullptr, nullptr);
             g_prepare = CreateWindowW(L"BUTTON", L"Preparar mi equipo", WS_CHILD | WS_VISIBLE | WS_TABSTOP,
-                                      0, 0, 0, 0, window, reinterpret_cast<HMENU>(kPrepareButton), nullptr, nullptr);
+                                      0, 0, 0, 0, window,
+                                      reinterpret_cast<HMENU>(static_cast<INT_PTR>(kPrepareButton)), nullptr, nullptr);
             g_review = CreateWindowW(L"BUTTON", L"Revisar equipo devuelto", WS_CHILD | WS_VISIBLE | WS_TABSTOP,
-                                     0, 0, 0, 0, window, reinterpret_cast<HMENU>(kReviewButton), nullptr, nullptr);
+                                     0, 0, 0, 0, window,
+                                     reinterpret_cast<HMENU>(static_cast<INT_PTR>(kReviewButton)), nullptr, nullptr);
             g_history = CreateWindowW(L"BUTTON", L"Ver mis revisiones", WS_CHILD | WS_VISIBLE | WS_TABSTOP,
-                                      0, 0, 0, 0, window, reinterpret_cast<HMENU>(kHistoryButton), nullptr, nullptr);
+                                      0, 0, 0, 0, window,
+                                      reinterpret_cast<HMENU>(static_cast<INT_PTR>(kHistoryButton)), nullptr, nullptr);
             g_status = CreateWindowExW(
                 WS_EX_CLIENTEDGE, L"EDIT",
                 L"Para comenzar, guarda una revisión antes de entregar tu equipo a otra persona o servicio técnico.",
