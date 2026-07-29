@@ -21,6 +21,7 @@ constexpr int kReviewButton = 1002;
 constexpr int kHistoryButton = 1003;
 constexpr int kSpanishLanguage = 1101;
 constexpr int kEnglishLanguage = 1102;
+constexpr int kAboutCommand = 1201;
 
 HWND g_title = nullptr;
 HWND g_subtitle = nullptr;
@@ -52,6 +53,15 @@ const wchar_t* tr(hv::i18n::Id id) { return hv::i18n::text(id); }
 void set_status(const std::wstring& text) {
     SetWindowTextW(g_status, text.c_str());
     UpdateWindow(g_status);
+}
+
+void show_about(HWND owner) {
+    std::wstring message = std::wstring(L"Hardware Vault ") + HV_VERSION_STRING +
+                           L"\n\n" + tr(hv::i18n::Id::about_description) +
+                           L"\n\n" + tr(hv::i18n::Id::about_license) +
+                           L"\n\nCopyright © 2026 Hardware Vault contributors";
+    MessageBoxW(owner, message.c_str(), tr(hv::i18n::Id::about_title),
+                MB_OK | MB_ICONINFORMATION);
 }
 
 std::wstring snapshot_summary(const hv::Snapshot& snapshot) {
@@ -263,6 +273,11 @@ void refresh_language(HWND window) {
                            hv::i18n::language() == hv::i18n::Language::spanish
                                ? kSpanishLanguage : kEnglishLanguage,
                            MF_BYCOMMAND);
+        HMENU help_menu = GetSubMenu(menu, 1);
+        ModifyMenuW(menu, 1, MF_BYPOSITION | MF_POPUP,
+                    reinterpret_cast<UINT_PTR>(help_menu), tr(hv::i18n::Id::help_menu));
+        ModifyMenuW(help_menu, kAboutCommand, MF_BYCOMMAND | MF_STRING,
+                    kAboutCommand, tr(hv::i18n::Id::about_item));
         DrawMenuBar(window);
     }
 }
@@ -333,6 +348,10 @@ LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LPARAM lp
             AppendMenuW(language_menu, MF_STRING, kEnglishLanguage, tr(hv::i18n::Id::english));
             AppendMenuW(menu, MF_POPUP, reinterpret_cast<UINT_PTR>(language_menu),
                         tr(hv::i18n::Id::language_menu));
+            HMENU help_menu = CreatePopupMenu();
+            AppendMenuW(help_menu, MF_STRING, kAboutCommand, tr(hv::i18n::Id::about_item));
+            AppendMenuW(menu, MF_POPUP, reinterpret_cast<UINT_PTR>(help_menu),
+                        tr(hv::i18n::Id::help_menu));
             SetMenu(window, menu);
             refresh_language(window);
             return 0;
@@ -382,6 +401,9 @@ LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LPARAM lp
                 case kEnglishLanguage:
                     hv::i18n::set_language(hv::i18n::Language::english);
                     refresh_language(window);
+                    return 0;
+                case kAboutCommand:
+                    show_about(window);
                     return 0;
             }
             break;
