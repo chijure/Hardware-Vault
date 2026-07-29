@@ -21,6 +21,7 @@ constexpr int kReviewButton = 1002;
 constexpr int kHistoryButton = 1003;
 constexpr int kSpanishLanguage = 1101;
 constexpr int kEnglishLanguage = 1102;
+constexpr int kHowToUseCommand = 1200;
 constexpr int kAboutCommand = 1201;
 
 HWND g_title = nullptr;
@@ -62,6 +63,11 @@ void show_about(HWND owner) {
                            L"\n\nCopyright © 2026 Hardware Vault contributors";
     MessageBoxW(owner, message.c_str(), tr(hv::i18n::Id::about_title),
                 MB_OK | MB_ICONINFORMATION);
+}
+
+void show_how_to_use(HWND owner) {
+    MessageBoxW(owner, tr(hv::i18n::Id::how_to_use_message),
+                tr(hv::i18n::Id::how_to_use_title), MB_OK | MB_ICONINFORMATION);
 }
 
 std::wstring snapshot_summary(const hv::Snapshot& snapshot) {
@@ -276,6 +282,8 @@ void refresh_language(HWND window) {
         HMENU help_menu = GetSubMenu(menu, 1);
         ModifyMenuW(menu, 1, MF_BYPOSITION | MF_POPUP,
                     reinterpret_cast<UINT_PTR>(help_menu), tr(hv::i18n::Id::help_menu));
+        ModifyMenuW(help_menu, kHowToUseCommand, MF_BYCOMMAND | MF_STRING,
+                    kHowToUseCommand, tr(hv::i18n::Id::how_to_use_item));
         ModifyMenuW(help_menu, kAboutCommand, MF_BYCOMMAND | MF_STRING,
                     kAboutCommand, tr(hv::i18n::Id::about_item));
         DrawMenuBar(window);
@@ -349,6 +357,8 @@ LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LPARAM lp
             AppendMenuW(menu, MF_POPUP, reinterpret_cast<UINT_PTR>(language_menu),
                         tr(hv::i18n::Id::language_menu));
             HMENU help_menu = CreatePopupMenu();
+            AppendMenuW(help_menu, MF_STRING, kHowToUseCommand, tr(hv::i18n::Id::how_to_use_item));
+            AppendMenuW(help_menu, MF_SEPARATOR, 0, nullptr);
             AppendMenuW(help_menu, MF_STRING, kAboutCommand, tr(hv::i18n::Id::about_item));
             AppendMenuW(menu, MF_POPUP, reinterpret_cast<UINT_PTR>(help_menu),
                         tr(hv::i18n::Id::help_menu));
@@ -404,6 +414,9 @@ LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LPARAM lp
                     return 0;
                 case kAboutCommand:
                     show_about(window);
+                    return 0;
+                case kHowToUseCommand:
+                    show_how_to_use(window);
                     return 0;
             }
             break;

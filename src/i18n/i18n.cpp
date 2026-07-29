@@ -16,7 +16,13 @@ constexpr Table spanish = {
     L"Comprueba de forma sencilla si los componentes de tu equipo cambiaron.",
     L"Preparar mi equipo", L"Revisar equipo devuelto", L"Ver mis revisiones",
     L"Idioma", L"Español", L"English",
-    L"Ayuda", L"Acerca de Hardware Vault", L"Acerca de Hardware Vault",
+    L"Ayuda", L"Cómo usar Hardware Vault", L"Cómo usar Hardware Vault",
+    L"1. Antes de entregar tu equipo, selecciona “Preparar mi equipo”.\n\n"
+    L"2. Guarda una copia de la revisión fuera de esta computadora.\n\n"
+    L"3. Cuando recuperes el equipo, selecciona “Revisar equipo devuelto”.\n\n"
+    L"4. Revisa las diferencias y su nivel de confianza.\n\n"
+    L"Importante: una diferencia técnica no demuestra por sí sola que una pieza fue reemplazada intencionalmente.",
+    L"Acerca de Hardware Vault", L"Acerca de Hardware Vault",
     L"Una aplicación sencilla para registrar y comparar los componentes de tu equipo.",
     L"Software libre publicado bajo la licencia GNU GPL v3.0 o posterior.",
     L"Protege la identidad de tu equipo\r\n\r\n1. Guarda una ficha antes de entregarlo.\r\n2. Vuelve a analizarlo cuando te lo devuelvan.\r\n3. Hardware Vault comparará los identificadores disponibles.\r\n\r\nPulsa “Preparar mi equipo” para crear la primera ficha.",
@@ -54,7 +60,13 @@ constexpr Table english = {
     L"Easily check whether your computer components have changed.",
     L"Prepare my computer", L"Check returned computer", L"View my reviews",
     L"Language", L"Español", L"English",
-    L"Help", L"About Hardware Vault", L"About Hardware Vault",
+    L"Help", L"How to use Hardware Vault", L"How to use Hardware Vault",
+    L"1. Before handing over your computer, select “Prepare my computer”.\n\n"
+    L"2. Keep a copy of the review outside this computer.\n\n"
+    L"3. When the computer is returned, select “Check returned computer”.\n\n"
+    L"4. Review the differences and their confidence level.\n\n"
+    L"Important: a technical difference alone does not prove that a component was intentionally replaced.",
+    L"About Hardware Vault", L"About Hardware Vault",
     L"A simple application for recording and comparing your computer's components.",
     L"Free software released under the GNU GPL v3.0 or later.",
     L"Protect your computer's identity\r\n\r\n1. Save a report before handing it over.\r\n2. Scan it again when it is returned.\r\n3. Hardware Vault will compare the available identifiers.\r\n\r\nSelect “Prepare my computer” to create the first report.",
