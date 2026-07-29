@@ -1,0 +1,56 @@
+name: Build Windows executables
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build ${{ matrix.arch }}
+    runs-on: windows-2025-vs2026
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86
+            preset: x86
+            build_preset: x86-release
+            run_tests: true
+          - arch: x64
+            preset: x64
+            build_preset: x64-release
+            run_tests: true
+          - arch: arm64
+            preset: arm64
+            build_preset: arm64-release
+            run_tests: false
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Configure ${{ matrix.arch }}
+        run: cmake --preset ${{ matrix.preset }}
+
+      - name: Build ${{ matrix.arch }}
+        run: cmake --build --preset ${{ matrix.build_preset }}
+
+      - name: Test ${{ matrix.arch }}
+        if: matrix.run_tests
+        run: ctest --test-dir build/${{ matrix.preset }} -C Release --output-on-failure
+
+      - name: Name executable
+        shell: pwsh
+        run: Copy-Item "build/${{ matrix.preset }}/Release/hardware-vault.exe" "hardware-vault-${{ matrix.arch }}.exe"
+
+      - name: Upload ${{ matrix.arch }} executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: hardware-vault-${{ matrix.arch }}
+          path: hardware-vault-${{ matrix.arch }}.exe
+          if-no-files-found: error
+
