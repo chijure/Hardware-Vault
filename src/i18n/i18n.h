@@ -23,6 +23,7 @@ enum class Id {
     about_item,
     about_title,
     about_description,
+    about_author,
     about_license,
     welcome,
     prepare_question,

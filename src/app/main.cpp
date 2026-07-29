@@ -59,8 +59,9 @@ void set_status(const std::wstring& text) {
 void show_about(HWND owner) {
     std::wstring message = std::wstring(L"Hardware Vault ") + HV_VERSION_STRING +
                            L"\n\n" + tr(hv::i18n::Id::about_description) +
+                           L"\n\n" + tr(hv::i18n::Id::about_author) +
                            L"\n\n" + tr(hv::i18n::Id::about_license) +
-                           L"\n\nCopyright © 2026 Hardware Vault contributors";
+                           L"\n\nCopyright © 2026 chijure (Juan Reategui Solis)";
     MessageBoxW(owner, message.c_str(), tr(hv::i18n::Id::about_title),
                 MB_OK | MB_ICONINFORMATION);
 }
