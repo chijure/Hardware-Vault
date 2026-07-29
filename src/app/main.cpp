@@ -3,6 +3,7 @@
 #include "platform/windows_inventory.h"
 #include "storage/repository.h"
 #include "version.h"
+#include "../../resources/resource.h"
 
 #include <windows.h>
 #include <commctrl.h>
@@ -429,7 +430,8 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show_command) {
     window_class.lpfnWndProc = window_proc;
     window_class.hInstance = instance;
     window_class.hCursor = LoadCursorW(nullptr, IDC_ARROW);
-    window_class.hIcon = LoadIconW(nullptr, IDI_APPLICATION);
+    window_class.hIcon = LoadIconW(instance, MAKEINTRESOURCEW(IDI_HARDWARE_VAULT));
+    window_class.hIconSm = window_class.hIcon;
     window_class.hbrBackground = g_background;
     window_class.lpszClassName = kWindowClass;
     if (!RegisterClassExW(&window_class)) return 1;

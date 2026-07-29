@@ -2,6 +2,7 @@
 #include "../src/version.h"
 #include <windows.h>
 
+IDI_HARDWARE_VAULT ICON "hardware-vault-icon.ico"
 1 RT_MANIFEST "app.manifest"
 
 VS_VERSION_INFO VERSIONINFO
